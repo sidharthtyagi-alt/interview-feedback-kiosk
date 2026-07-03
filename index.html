@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Candidate Interview Experience — Spyne</title>
+<style>
+  :root {
+    --accent1: #4f7cff;
+    --accent2: #a855f7;
+    --accent3: #ec4899;
+    --bg: #0b0f1e;
+    --card: rgba(255,255,255,.045);
+    --card-border: rgba(255,255,255,.09);
+    --text: #eef0fb;
+    --muted: #9aa3c0;
+    --error: #ff6b81;
+    --ok: #34d399;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    -webkit-text-size-adjust: 100%;
+    min-height: 100vh;
+  }
+  /* ambient glows */
+  body::before, body::after {
+    content: ""; position: fixed; z-index: -1; border-radius: 50%;
+    filter: blur(90px); opacity: .35; pointer-events: none;
+  }
+  body::before { width: 520px; height: 520px; top: -160px; left: -140px;
+    background: radial-gradient(circle, var(--accent1), transparent 70%); }
+  body::after { width: 560px; height: 560px; bottom: -200px; right: -160px;
+    background: radial-gradient(circle, var(--accent3), transparent 70%); }
+
+  .wrap { max-width: 780px; margin: 0 auto; padding: 34px 22px 90px; position: relative; z-index: 1; }
+
+  .logo-corner {
+    position: absolute; top: 20px; left: 24px; z-index: 5;
+  }
+  .logo-corner svg { height: 52px; width: auto; display: block; }
+
+  /* big sports-car sketch watermark behind the form */
+  .car-mark {
+    position: fixed; z-index: 0; pointer-events: none;
+    left: 50%; top: 54%;
+    transform: translate(-50%, -50%) rotate(-5deg);
+    width: min(1150px, 135vw);
+    opacity: .18;
+  }
+  .car-mark svg { width: 100%; height: auto; display: block; }
+
+  header.hero { text-align: center; padding: 44px 10px 30px; }
+  .brand-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+    color: #cdd6ff; background: rgba(79,124,255,.14);
+    border: 1px solid rgba(79,124,255,.35);
+    padding: 8px 18px; border-radius: 999px; margin-bottom: 22px;
+  }
+  .brand-pill .dot { width: 8px; height: 8px; border-radius: 50%;
+    background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+  header.hero h1 {
+    font-size: 34px; font-weight: 800; line-height: 1.2; letter-spacing: -.02em;
+    background: linear-gradient(92deg, #fff 10%, #b9c6ff 45%, #d8b4fe 75%, #f9a8d4 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 14px;
+  }
+  header.hero p { font-size: 16px; color: var(--muted); line-height: 1.55; max-width: 540px; margin: 0 auto; }
+  header.hero .req-note { margin-top: 12px; font-size: 13px; color: #7c86a8; }
+
+  form { counter-reset: qnum; }
+  .q {
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: var(--radius); padding: 22px 24px 24px; margin-bottom: 16px;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    transition: border-color .15s ease;
+    counter-increment: qnum; position: relative;
+  }
+  .q::before {
+    content: counter(qnum, decimal-leading-zero);
+    position: absolute; top: 22px; right: 22px;
+    font-size: 12px; font-weight: 700; letter-spacing: .08em; color: #58628a;
+  }
+  .q:focus-within { border-color: rgba(79,124,255,.55); }
+  .q.invalid { border-color: var(--error); box-shadow: 0 0 0 3px rgba(255,107,129,.15); }
+  .q label.title, .q .title {
+    display: block; font-size: 17.5px; font-weight: 600; margin-bottom: 16px;
+    line-height: 1.45; padding-right: 40px;
+  }
+  .req { color: var(--accent3); }
+
+  input[type="text"], input[type="email"], textarea {
+    width: 100%; font-size: 17px; padding: 15px 16px;
+    border: 1.5px solid rgba(255,255,255,.13); border-radius: 12px;
+    background: rgba(11,15,30,.5); color: var(--text); outline: none;
+    caret-color: var(--accent1);
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  input::placeholder, textarea::placeholder { color: #58628a; }
+  input:focus, textarea:focus {
+    border-color: var(--accent1);
+    box-shadow: 0 0 0 3px rgba(79,124,255,.18);
+  }
+  textarea { min-height: 100px; resize: vertical; font-family: inherit; }
+
+  .choices { display: flex; flex-wrap: wrap; gap: 10px; }
+  .choices input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+  .choices label.chip {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 13px 22px; min-height: 52px; font-size: 16.5px; font-weight: 500;
+    color: #c6cde8;
+    border: 1.5px solid rgba(255,255,255,.13); border-radius: 13px;
+    background: rgba(255,255,255,.03);
+    cursor: pointer; user-select: none; -webkit-user-select: none;
+    transition: transform .12s ease, background .12s ease, border-color .12s ease, box-shadow .12s ease;
+  }
+  .choices label.chip:active { transform: scale(.97); }
+  .choices input[type="radio"]:checked + label.chip {
+    background: linear-gradient(120deg, var(--accent1), var(--accent2));
+    border-color: transparent; color: #fff; font-weight: 600;
+    transform: scale(1.03);
+    box-shadow: 0 6px 22px rgba(99,102,241,.45);
+  }
+  .nps { display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; }
+  .nps label.chip { padding: 0; min-height: 56px; border-radius: 12px; font-size: 17.5px; }
+  .nps-ends { display: flex; justify-content: space-between; margin-top: 10px; font-size: 13px; color: var(--muted); }
+
+  .err-msg { display: none; color: var(--error); font-size: 14px; margin-top: 12px; }
+  .q.invalid .err-msg { display: block; }
+
+  button.submit {
+    width: 100%; padding: 19px; font-size: 19px; font-weight: 700; color: #fff;
+    background: linear-gradient(100deg, var(--accent1), var(--accent2) 55%, var(--accent3));
+    background-size: 160% 100%;
+    border: none; border-radius: var(--radius); cursor: pointer; margin-top: 10px;
+    box-shadow: 0 10px 32px rgba(99,102,241,.4);
+    transition: background-position .25s ease, transform .12s ease;
+  }
+  button.submit:active { transform: scale(.985); background-position: 90% 0; }
+  button.submit:disabled { opacity: .6; }
+
+  .banner {
+    display: none; margin-bottom: 16px; padding: 15px 18px; border-radius: 13px;
+    font-size: 15px; font-weight: 500;
+  }
+  .banner.error { display: block; background: rgba(255,107,129,.12);
+    color: #ffb3c0; border: 1px solid rgba(255,107,129,.4); }
+
+  footer.foot { text-align: center; margin-top: 26px; font-size: 13px; color: #58628a; }
+
+  /* ---- thank-you overlay ---- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(11,15,30,.96);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    display: none; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .overlay.show { display: flex; }
+  .overlay .card { text-align: center; padding: 40px; position: relative; z-index: 2; }
+  .overlay .tick {
+    width: 104px; height: 104px; margin: 0 auto 26px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--ok), #10b981);
+    color: #fff; font-size: 52px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 0 12px rgba(52,211,153,.12), 0 14px 40px rgba(16,185,129,.45);
+    animation: pop .45s cubic-bezier(.2,1.4,.4,1) both;
+  }
+  @keyframes pop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+  .overlay h2 {
+    font-size: 32px; margin-bottom: 10px;
+    background: linear-gradient(92deg, #fff, #b9c6ff);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .overlay p { font-size: 16.5px; color: var(--muted); }
+  /* confetti */
+  .confetti { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 2px;
+    opacity: 0; z-index: 1; }
+  .overlay.show .confetti { animation: fall 2.2s ease-in forwards; }
+  @keyframes fall {
+    0% { opacity: 1; transform: translateY(0) rotate(0deg); }
+    100% { opacity: 0; transform: translateY(105vh) rotate(560deg); }
+  }
+</style>
+</head>
+<body>
+
+<div class="logo-corner" aria-label="Spyne">
+<svg width="244" height="82" viewBox="0 0 244 82" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M53.3597 47.4944L40.9373 56.7528L51.592 64.6018C53.2787 65.7469 56.8553 66.2882 59.7901 62.9954C62.7249 59.7027 61.3386 55.2541 59.7901 53.7793C57.9111 51.9897 57.1438 51.4292 53.3603 47.4922" stroke="#FFCC00" stroke-width="4.28988"/>
+<path d="M28.4201 47.4788L40.8424 56.7372L30.1878 64.5862C28.5011 65.7313 24.9244 66.2726 21.9897 62.9798C19.0549 59.687 20.4412 55.2384 21.9897 53.7636C23.8686 51.9741 24.6359 51.4136 28.4195 47.4766" stroke="#FF7700" stroke-width="4.28988"/>
+<path d="M63.2131 40.1475L53.3922 47.527C51.5132 45.7375 53.2067 47.4268 49.4232 43.4898C45.6397 39.5528 47.9145 34.9704 49.4232 33.8005C50.9319 32.6306 54.0852 30.0246 54.9831 29.4525C56.3918 28.5549 60.9315 26.7314 64.2308 30.9536C67.1186 34.6492 65.4904 38.4341 63.2131 40.1475Z" stroke="#01C6DC" stroke-width="4.28988"/>
+<path d="M18.5667 40.1358L28.3876 47.5153C30.2666 45.7258 28.5731 47.4151 32.3566 43.4781C36.1401 39.5411 33.8653 34.9587 32.3566 33.7888C30.8479 32.6188 27.6946 30.0128 26.7967 29.4407C25.3879 28.5432 20.8483 26.7197 17.549 30.9419C14.6612 34.6375 16.2894 38.4224 18.5667 40.1358Z" stroke="#00C488" stroke-width="4.28988"/>
+<ellipse cx="40.8396" cy="23.3233" rx="7.21362" ry="7.21389" stroke="#FF003D" stroke-width="4.28988"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M52.0768 45.7734L37.3335 56.7617L50.352 66.3521L50.3861 66.3753C52.8572 68.0529 57.6578 68.6092 61.3903 64.4214C63.3269 62.2485 63.8269 59.6826 63.6042 57.488C63.3907 55.383 62.4878 53.3863 61.2683 52.2249C60.7702 51.7505 60.3544 51.3658 59.947 50.9888C58.7783 49.9075 57.6788 48.8903 54.9058 46.0048L53.3579 47.4923L52.0768 45.7734ZM53.131 50.338C55.0801 52.3307 56.0683 53.2451 57.0531 54.1562C57.4514 54.5247 57.8492 54.8927 58.3097 55.3313C58.6388 55.6447 59.2032 56.6098 59.3362 57.9209C59.4602 59.1425 59.1859 60.4473 58.1878 61.5671C56.0727 63.9402 53.7463 63.4491 52.824 62.8449L44.5391 56.7416L53.131 50.338Z" fill="#FFCC00"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M29.701 45.7617L44.4444 56.7499L31.4259 66.3404L31.3917 66.3635C28.9206 68.0412 24.12 68.5975 20.3876 64.4097C18.4509 62.2368 17.951 59.6708 18.1736 57.4762C18.3872 55.3712 19.2901 53.3746 20.5095 52.2132C21.0076 51.7388 21.4234 51.3541 21.8308 50.9771C22.9996 49.8958 24.099 48.8786 26.872 45.9931L28.4199 47.4806L29.701 45.7617ZM28.6468 50.3263C26.6978 52.319 25.7095 53.2333 24.7247 54.1445C24.3264 54.513 23.9286 54.881 23.4681 55.3196C23.1391 55.633 22.5746 56.598 22.4416 57.9092C22.3177 59.1308 22.592 60.4356 23.5901 61.5554C25.7051 63.9285 28.0315 63.4374 28.9538 62.8332L37.2388 56.7299L28.6468 50.3263Z" fill="#FF7700"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M58.9476 30.4279C60.0604 30.4019 61.3475 30.7484 62.5402 32.2747C63.6094 33.643 63.7582 34.8773 63.5567 35.8658C63.3403 36.927 62.684 37.861 61.9241 38.4331C61.9242 38.4331 61.9241 38.4331 61.9241 38.4331C61.9238 38.4333 61.9233 38.4337 61.923 38.4339L53.5613 44.717C53.2603 44.4021 52.6638 43.7672 50.9693 42.0039C49.5805 40.5588 49.3691 39.1203 49.5563 37.9455C49.7675 36.621 50.4725 35.7011 50.7371 35.4959C51.2677 35.0845 52.0009 34.4964 52.7545 33.892C53.0944 33.6195 53.4383 33.3436 53.7697 33.0791C54.9065 32.1718 55.8077 31.4705 56.1351 31.2618C56.6014 30.9648 57.7116 30.4568 58.9476 30.4279ZM58.8474 26.1392C56.6366 26.1908 54.7725 27.0434 53.83 27.6439C53.2596 28.0073 52.1352 28.895 51.0937 29.7262C50.7373 30.0106 50.3787 30.2983 50.0315 30.5768C49.2952 31.1673 48.6104 31.7165 48.1083 32.1059C46.8642 33.0706 45.6775 35.0269 45.3199 37.2703C44.9385 39.6634 45.4814 42.4845 47.8762 44.9764C50.1618 47.3548 50.4477 47.6797 50.7551 47.9827C50.9528 48.1776 51.1594 48.3635 51.9124 49.0806L53.2279 50.3335L64.5022 41.8619C66.0192 40.7205 67.3151 38.9057 67.7601 36.7227C68.2201 34.4666 67.7391 31.9606 65.9205 29.6333C63.8138 26.9374 61.1815 26.0846 58.8474 26.1392Z" fill="#01C6DC"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M22.8312 30.4161C21.7184 30.3901 20.4313 30.7366 19.2386 32.263C18.1694 33.6313 18.0206 34.8656 18.2221 35.8541C18.4385 36.9153 19.0948 37.8492 19.8547 38.4214C19.8546 38.4213 19.8548 38.4214 19.8547 38.4214C19.855 38.4216 19.8555 38.422 19.8558 38.4222L28.2175 44.7052C28.5185 44.3904 29.115 43.7555 30.8095 41.9922C32.1983 40.5471 32.4097 39.1086 32.2225 37.9338C32.0114 36.6092 31.3063 35.6894 31.0417 35.4842C30.5111 35.0728 29.7779 34.4847 29.0243 33.8803C28.6845 33.6078 28.3405 33.3319 28.0091 33.0674C26.8723 32.1601 25.9711 31.4588 25.6437 31.2501C25.1774 30.953 24.0672 30.445 22.8312 30.4161ZM22.9314 26.1274C25.1423 26.1791 27.0063 27.0317 27.9488 27.6322C28.5192 27.9956 29.6436 28.8833 30.6851 29.7145C31.0415 29.9989 31.4001 30.2866 31.7473 30.565C32.4836 31.1556 33.1684 31.7048 33.6705 32.0941C34.9146 33.0589 36.1013 35.0152 36.4589 37.2585C36.8403 39.6517 36.2974 42.4728 33.9026 44.9647C31.617 47.3431 31.3311 47.668 31.0237 47.971C30.826 48.1659 30.6194 48.3517 29.8664 49.0689L28.551 50.3218L17.2766 41.8502C15.7596 40.7088 14.4637 38.894 14.0187 36.711C13.5588 34.4548 14.0397 31.9489 15.8584 29.6216C17.965 26.9257 20.5973 26.0729 22.9314 26.1274Z" fill="#00C488"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M40.839 18.2547C38.0398 18.2547 35.7704 20.5241 35.7704 23.3237C35.7704 26.1233 38.0398 28.3926 40.839 28.3926C43.6383 28.3926 45.9077 26.1233 45.9077 23.3237C45.9077 20.5241 43.6383 18.2547 40.839 18.2547ZM31.4805 23.3237C31.4805 18.155 35.6704 13.9648 40.839 13.9648C46.0077 13.9648 50.1976 18.155 50.1976 23.3237C50.1976 28.4923 46.0077 32.6825 40.839 32.6825C35.6704 32.6825 31.4805 28.4923 31.4805 23.3237Z" fill="#FF003D"/>
+<path d="M105.15 32.838L98.7338 33.538C98.5523 32.8899 98.2347 32.2806 97.781 31.7102C97.3402 31.1399 96.744 30.6797 95.9921 30.3297C95.2402 29.9797 94.3199 29.8047 93.231 29.8047C91.7662 29.8047 90.5347 30.1223 89.5365 30.7575C88.5514 31.3926 88.0652 32.2158 88.0782 33.2269C88.0652 34.0954 88.3828 34.8019 89.031 35.3464C89.6921 35.8908 90.781 36.338 92.2977 36.688L97.3921 37.7769C100.218 38.3862 102.318 39.3519 103.692 40.6741C105.079 41.9964 105.779 43.7269 105.792 45.8658C105.779 47.7454 105.228 49.4047 104.139 50.8436C103.063 52.2695 101.566 53.3843 99.6477 54.188C97.7291 54.9917 95.5254 55.3936 93.0365 55.3936C89.381 55.3936 86.4384 54.6288 84.2088 53.0991C81.9791 51.5565 80.6504 49.4112 80.2227 46.663L87.0865 46.0019C87.3977 47.3501 88.0588 48.3676 89.0699 49.0547C90.081 49.7417 91.3967 50.0852 93.0171 50.0852C94.6893 50.0852 96.031 49.7417 97.0421 49.0547C98.0662 48.3676 98.5782 47.5186 98.5782 46.5075C98.5782 45.6519 98.2477 44.9454 97.5865 44.388C96.9384 43.8306 95.9273 43.4028 94.5532 43.1047L89.4588 42.0352C86.594 41.4389 84.4745 40.4343 83.1004 39.0214C81.7264 37.5954 81.0458 35.7936 81.0588 33.6158C81.0458 31.7751 81.5449 30.1806 82.556 28.8325C83.5801 27.4714 84.9995 26.4214 86.8143 25.6825C88.6421 24.9306 90.7486 24.5547 93.1338 24.5547C96.6338 24.5547 99.3884 25.3001 101.398 26.7908C103.42 28.2815 104.671 30.2973 105.15 32.838Z" fill="#FFFFFF"/>
+<path d="M111.596 66.0102V24.9436H118.518V29.8825H118.927C119.29 29.1565 119.802 28.3852 120.463 27.5686C121.124 26.7389 122.018 26.0325 123.146 25.4491C124.274 24.8528 125.713 24.5547 127.463 24.5547C129.77 24.5547 131.851 25.1445 133.705 26.3241C135.571 27.4908 137.049 29.2214 138.138 31.5158C139.24 33.7973 139.791 36.5973 139.791 39.9158C139.791 43.1954 139.253 45.9825 138.177 48.2769C137.101 50.5714 135.636 52.3214 133.782 53.5269C131.929 54.7325 129.829 55.3352 127.482 55.3352C125.771 55.3352 124.352 55.0501 123.224 54.4797C122.096 53.9093 121.189 53.2223 120.502 52.4186C119.828 51.6019 119.303 50.8306 118.927 50.1047H118.635V66.0102H111.596ZM118.499 39.8769C118.499 41.8084 118.771 43.5001 119.316 44.9519C119.873 46.4038 120.67 47.538 121.707 48.3547C122.757 49.1584 124.028 49.5602 125.518 49.5602C127.074 49.5602 128.377 49.1454 129.427 48.3158C130.477 47.4732 131.268 46.326 131.799 44.8741C132.343 43.4093 132.616 41.7436 132.616 39.8769C132.616 38.0232 132.35 36.3769 131.818 34.938C131.287 33.4991 130.496 32.3714 129.446 31.5547C128.396 30.738 127.087 30.3297 125.518 30.3297C124.015 30.3297 122.738 30.7251 121.688 31.5158C120.638 32.3065 119.841 33.4149 119.296 34.8408C118.765 36.2667 118.499 37.9454 118.499 39.8769Z" fill="#FFFFFF"/>
+<path d="M149.178 66.0102C148.218 66.0102 147.33 65.9325 146.514 65.7769C145.71 65.6343 145.068 65.4658 144.589 65.2714L146.222 59.788C147.246 60.0862 148.16 60.2288 148.964 60.2158C149.767 60.2028 150.474 59.9501 151.083 59.4575C151.705 58.9778 152.23 58.1741 152.658 57.0463L153.261 55.4325L142.43 24.9436H149.897L156.78 47.4991H157.091L163.994 24.9436H171.48L159.522 58.4269C158.965 60.0084 158.226 61.363 157.305 62.4908C156.385 63.6315 155.257 64.5001 153.922 65.0964C152.6 65.7056 151.018 66.0102 149.178 66.0102Z" fill="#FFFFFF"/>
+<path d="M183.39 37.3102V54.8102H176.351V24.9436H183.079V30.0186H183.429C184.116 28.3464 185.211 27.0177 186.715 26.0325C188.232 25.0473 190.105 24.5547 192.334 24.5547C194.396 24.5547 196.191 24.9954 197.721 25.8769C199.263 26.7584 200.456 28.0352 201.298 29.7075C202.154 31.3797 202.575 33.4084 202.562 35.7936V54.8102H195.523V36.8825C195.523 34.8862 195.005 33.3241 193.968 32.1964C192.944 31.0686 191.524 30.5047 189.709 30.5047C188.478 30.5047 187.383 30.7769 186.423 31.3214C185.477 31.8528 184.732 32.6241 184.187 33.6352C183.656 34.6464 183.39 35.8714 183.39 37.3102Z" fill="#FFFFFF"/>
+<path d="M222.94 55.3936C219.946 55.3936 217.359 54.7714 215.182 53.5269C213.017 52.2695 211.351 50.4936 210.184 48.1991C209.018 45.8917 208.434 43.176 208.434 40.0519C208.434 36.9797 209.018 34.2834 210.184 31.963C211.364 29.6297 213.01 27.8149 215.123 26.5186C217.236 25.2093 219.719 24.5547 222.571 24.5547C224.411 24.5547 226.148 24.8528 227.782 25.4491C229.428 26.0325 230.88 26.9399 232.137 28.1714C233.408 29.4028 234.406 30.9714 235.132 32.8769C235.858 34.7695 236.221 37.0251 236.221 39.6436V41.8019H211.74V37.0575H229.473C229.46 35.7093 229.169 34.5102 228.598 33.4602C228.028 32.3973 227.231 31.5612 226.207 30.9519C225.196 30.3426 224.016 30.038 222.668 30.038C221.229 30.038 219.965 30.388 218.876 31.088C217.787 31.7751 216.938 32.6825 216.329 33.8102C215.733 34.9251 215.428 36.1501 215.415 37.4852V41.6269C215.415 43.3639 215.733 44.8547 216.368 46.0991C217.003 47.3306 217.891 48.2769 219.032 48.938C220.172 49.5862 221.508 49.9102 223.037 49.9102C224.061 49.9102 224.988 49.7676 225.818 49.4825C226.647 49.1843 227.367 48.7501 227.976 48.1797C228.585 47.6093 229.046 46.9028 229.357 46.0602L235.929 46.7991C235.514 48.5362 234.723 50.0528 233.557 51.3491C232.403 52.6325 230.925 53.6306 229.123 54.3436C227.322 55.0436 225.26 55.3936 222.94 55.3936Z" fill="#FFFFFF"/>
+</svg>
+</div>
+
+<div class="car-mark" aria-hidden="true">
+<svg viewBox="0 0 960 340" xmlns="http://www.w3.org/2000/svg">
+  <g stroke="#aebce8" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- S-Class body outline: long hood, raked A-pillar, smooth roof, short rear deck -->
+    <path d="M84 258 C70 246 72 230 88 222 C110 210 150 204 200 200 C260 195 320 192 344 188 C368 168 410 152 480 148 C550 145 610 154 660 176 C685 187 700 190 740 194 C790 199 822 208 832 222 C842 236 838 250 824 256 C812 260 794 260 782 258"/>
+    <!-- underbody segments (gaps for wheels) -->
+    <path d="M84 258 L198 258"/>
+    <path d="M302 258 L678 258"/>
+    <path d="M782 258 L806 256"/>
+    <!-- greenhouse / side glass -->
+    <path d="M356 186 C400 160 460 154 520 154 C580 156 630 168 678 188 C610 180 470 178 380 186 Z"/>
+    <!-- B-pillar -->
+    <path d="M520 155 L515 182"/>
+    <!-- beltline chrome strip -->
+    <path d="M340 194 C460 186 600 186 692 192"/>
+    <!-- door seams -->
+    <path d="M470 190 C473 218 473 242 468 258"/>
+    <path d="M602 190 C605 216 605 240 600 256"/>
+    <!-- door handles -->
+    <path d="M486 206 L516 205"/>
+    <path d="M616 206 L646 205"/>
+    <!-- long hood crease -->
+    <path d="M140 212 C220 200 290 194 336 190"/>
+    <!-- headlight -->
+    <path d="M96 224 L142 216"/>
+    <!-- grille + three-pointed star emblem -->
+    <path d="M86 224 L104 214"/>
+    <circle cx="112" cy="204" r="11"/>
+    <path d="M112 193 L112 204 M112 204 L103 211 M112 204 L121 211"/>
+    <!-- taillight -->
+    <path d="M826 228 L798 222"/>
+    <!-- side skirt -->
+    <path d="M316 242 L648 242"/>
+    <!-- front wheel -->
+    <circle cx="250" cy="258" r="46"/>
+    <circle cx="250" cy="258" r="21"/>
+    <path d="M250 237 L250 279 M229 258 L271 258 M235 243 L265 273 M265 243 L235 273"/>
+    <!-- rear wheel -->
+    <circle cx="730" cy="258" r="46"/>
+    <circle cx="730" cy="258" r="21"/>
+    <path d="M730 237 L730 279 M709 258 L751 258 M715 243 L745 273 M745 243 L715 273"/>
+    <!-- speed lines -->
+    <path d="M16 168 L128 168 M0 202 L94 202 M24 236 L116 236"/>
+  </g>
+</svg>
+</div>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="brand-pill"><span class="dot"></span>Spyne · Candidate Experience</div>
+    <h1>How was your interview with us?</h1>
+    <p>Thank you for interviewing with Spyne. We would appreciate your feedback to help us improve our candidate experience.</p>
+    <div class="req-note">* Indicates required question</div>
+  </header>
+
+  <div class="banner" id="errBanner">Couldn’t submit — please check the internet connection and tap Submit again. Your answers are safe.</div>
+
+  <form id="feedbackForm" novalidate>
+
+    <div class="q" data-field="email">
+      <label class="title" for="email">Email <span class="req">*</span></label>
+      <input type="email" id="email" name="email" autocomplete="off" autocapitalize="none" placeholder="you@example.com">
+      <div class="err-msg">Please enter a valid email address.</div>
+    </div>
+
+    <div class="q" data-field="name" data-optional="1">
+      <label class="title" for="name">Name</label>
+      <input type="text" id="name" name="name" autocomplete="off" placeholder="Your name">
+    </div>
+
+    <div class="q" data-field="role">
+      <label class="title" for="role">Role Interviewed for <span class="req">*</span></label>
+      <input type="text" id="role" name="role" autocomplete="off" placeholder="e.g. Software Engineer">
+      <div class="err-msg">This question is required.</div>
+    </div>
+
+    <div class="q" data-field="overall">
+      <span class="title">How would you rate your overall interview experience? <span class="req">*</span></span>
+      <div class="choices" data-name="overall"></div>
+      <div class="err-msg">Please select an option.</div>
+    </div>
+
+    <div class="q" data-field="clarity_process">
+      <span class="title">Was the interview process and communication clear throughout? <span class="req">*</span></span>
+      <div class="choices" data-name="clarity_process"></div>
+      <div class="err-msg">Please select an option.</div>
+    </div>
+
+    <div class="q" data-field="panel">
+      <span class="title">How would you rate the professionalism and interaction of the interview panel? <span class="req">*</span></span>
+      <div class="choices" data-name="panel"></div>
+      <div class="err-msg">Please select an option.</div>
+    </div>
+
+    <div class="q" data-field="role_clarity">
+      <span class="title">Did you get enough clarity about the role and company during the process? <span class="req">*</span></span>
+      <div class="choices" data-name="role_clarity"></div>
+      <div class="err-msg">Please select an option.</div>
+    </div>
+
+    <div class="q" data-field="prepared">
+      <span class="title">Was the interviewer well-prepared and asking relevant questions? <span class="req">*</span></span>
+      <div class="choices" data-name="prepared"></div>
+      <div class="err-msg">Please select an option.</div>
+    </div>
+
+    <div class="q" data-field="nps">
+      <span class="title">On a scale of 1-10, how likely are you to recommend Spyne to others? <span class="req">*</span></span>
+      <div class="choices nps" data-name="nps"></div>
+      <div class="nps-ends"><span>Unlikely</span><span>Very Likely</span></div>
+      <div class="err-msg">Please select a number.</div>
+    </div>
+
+    <div class="q" data-field="liked">
+      <label class="title" for="liked">What did you like most about the interview process? <span class="req">*</span></label>
+      <textarea id="liked" name="liked"></textarea>
+      <div class="err-msg">This question is required.</div>
+    </div>
+
+    <div class="q" data-field="suggestions">
+      <label class="title" for="suggestions">Any suggestions for us to improve? <span class="req">*</span></label>
+      <textarea id="suggestions" name="suggestions"></textarea>
+      <div class="err-msg">This question is required.</div>
+    </div>
+
+    <button type="submit" class="submit" id="submitBtn">Submit feedback</button>
+  </form>
+
+  <footer class="foot">Your responses go directly to the Spyne People team.</footer>
+</div>
+
+<div class="overlay" id="thanks">
+  <div class="card">
+    <div class="tick">✓</div>
+    <h2>Thank you!</h2>
+    <p>Your feedback has been recorded.</p>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   CONFIG — Apps Script Web App URL
+   ============================================================ */
+var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzhxVrnSLVYtjhKTaYx8q7IxJVntxU86rqn4INLZslHXOPs-EcFr6y-X0gk1qgKP-NX/exec";
+
+/* How long the thank-you screen shows before a fresh form (ms) */
+var RESET_DELAY = 2500;
+
+/* ---- build radio choice groups ---- */
+var OPTIONS = {
+  overall:        ["Excellent", "Good", "Average", "Poor"],
+  clarity_process:["Yes", "Somewhat", "No"],
+  panel:          ["Excellent", "Good", "Average", "Poor"],
+  role_clarity:   ["Yes", "Partially", "No"],
+  prepared:       ["Yes", "Somewhat", "No"],
+  nps:            ["1","2","3","4","5","6","7","8","9","10"]
+};
+/* display-only emoji — submitted values stay clean text */
+var EMOJI = {
+  "Excellent": "🤩", "Good": "🙂", "Average": "😐", "Poor": "🙁",
+  "Yes": "👍", "Somewhat": "🤏", "Partially": "🤏", "No": "👎"
+};
+Object.keys(OPTIONS).forEach(function (name) {
+  var box = document.querySelector('.choices[data-name="' + name + '"]');
+  OPTIONS[name].forEach(function (val, i) {
+    var id = name + "_" + i;
+    var input = document.createElement("input");
+    input.type = "radio"; input.name = name; input.value = val; input.id = id;
+    var label = document.createElement("label");
+    label.className = "chip"; label.setAttribute("for", id);
+    label.textContent = (name !== "nps" && EMOJI[val]) ? EMOJI[val] + " " + val : val;
+    box.appendChild(input); box.appendChild(label);
+  });
+});
+
+/* confetti pieces for the thank-you overlay */
+(function () {
+  var overlay = document.getElementById("thanks");
+  var colors = ["#4f7cff", "#a855f7", "#ec4899", "#34d399", "#fbbf24"];
+  for (var i = 0; i < 24; i++) {
+    var c = document.createElement("div");
+    c.className = "confetti";
+    c.style.left = (Math.random() * 100) + "%";
+    c.style.background = colors[i % colors.length];
+    c.style.animationDelay = (Math.random() * 0.6) + "s";
+    c.style.animationDuration = (1.6 + Math.random() * 1.2) + "s";
+    overlay.appendChild(c);
+  }
+})();
+
+var form = document.getElementById("feedbackForm");
+var errBanner = document.getElementById("errBanner");
+var submitBtn = document.getElementById("submitBtn");
+
+/* clear invalid highlight as the person fixes answers */
+form.addEventListener("input", function (e) {
+  var q = e.target.closest(".q");
+  if (q) q.classList.remove("invalid");
+});
+
+function validate() {
+  var ok = true, firstBad = null;
+  document.querySelectorAll(".q").forEach(function (q) {
+    if (q.dataset.optional) return;
+    var field = q.dataset.field, valid = true;
+    var input = q.querySelector("input[type=text], input[type=email], textarea");
+    if (input) {
+      var v = input.value.trim();
+      valid = v.length > 0;
+      if (valid && input.type === "email") valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+    } else {
+      valid = !!form.querySelector('input[name="' + field + '"]:checked');
+    }
+    q.classList.toggle("invalid", !valid);
+    if (!valid) { ok = false; if (!firstBad) firstBad = q; }
+  });
+  if (firstBad) firstBad.scrollIntoView({ behavior: "smooth", block: "center" });
+  return ok;
+}
+
+function collect() {
+  function val(n) { var el = form.querySelector('[name="' + n + '"]'); return el ? el.value.trim() : ""; }
+  function radio(n) { var el = form.querySelector('input[name="' + n + '"]:checked'); return el ? el.value : ""; }
+  return {
+    email: val("email"),
+    name: val("name"),
+    role: val("role"),
+    overall: radio("overall"),
+    clarity_process: radio("clarity_process"),
+    panel: radio("panel"),
+    role_clarity: radio("role_clarity"),
+    prepared: radio("prepared"),
+    nps: radio("nps"),
+    liked: val("liked"),
+    suggestions: val("suggestions")
+  };
+}
+
+form.addEventListener("submit", function (e) {
+  e.preventDefault();
+  errBanner.classList.remove("error"); errBanner.style.display = "none";
+  if (!validate()) return;
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Submitting…";
+
+  var body = new URLSearchParams(collect()).toString();
+
+  fetch(SCRIPT_URL, {
+    method: "POST",
+    mode: "no-cors", /* opaque response; Apps Script accepts the POST */
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: body
+  }).then(function () {
+    showThanksAndReset();
+  }).catch(function () {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Submit feedback";
+    errBanner.classList.add("error");
+    errBanner.style.display = "block";
+    errBanner.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+});
+
+function showThanksAndReset() {
+  var overlay = document.getElementById("thanks");
+  overlay.classList.add("show");
+  setTimeout(function () {
+    form.reset();
+    document.querySelectorAll(".q.invalid").forEach(function (q) { q.classList.remove("invalid"); });
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Submit feedback";
+    window.scrollTo({ top: 0, behavior: "auto" });
+    overlay.classList.remove("show");
+  }, RESET_DELAY);
+}
+</script>
+</body>
+</html>
